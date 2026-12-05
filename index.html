@@ -1,0 +1,633 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slap The Arushan</title>
+
+<style>
+* {
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at top, #303044, #11111a 55%, #08080c);
+    color: white;
+    font-family: Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow-x: hidden;
+    padding: 25px 12px;
+}
+
+.game {
+    width: 100%;
+    max-width: 680px;
+    text-align: center;
+}
+
+.top-label {
+    color: #a5a5ff;
+    font-size: 12px;
+    letter-spacing: 4px;
+    font-weight: bold;
+}
+
+h1 {
+    font-size: clamp(36px, 8vw, 65px);
+    margin: 8px 0;
+    font-weight: 1000;
+    letter-spacing: -3px;
+    text-shadow: 0 0 25px #8b5cf6;
+}
+
+.subtitle {
+    color: #999;
+    margin-bottom: 25px;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 18px;
+}
+
+.stat {
+    background: #191925;
+    border: 1px solid #35354b;
+    border-radius: 15px;
+    padding: 13px 5px;
+}
+
+.stat small {
+    display: block;
+    color: #999;
+    font-size: 9px;
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+}
+
+.stat strong {
+    font-size: 21px;
+}
+
+.stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    max-height: 570px;
+    background: radial-gradient(circle, #252536, #101018 75%);
+    border: 2px solid #45455e;
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 0 35px #8b5cf622, inset 0 0 40px #0008;
+    cursor: crosshair;
+    touch-action: manipulation;
+}
+
+.stage::before {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    border: 1px solid #ffffff12;
+    border-radius: 17px;
+    pointer-events: none;
+    z-index: 3;
+}
+
+#person {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+#person.hit {
+    animation: recoil .35s ease;
+}
+
+@keyframes recoil {
+    0% { transform: translateX(0) rotate(0) scale(1); }
+    30% { transform: translateX(18px) rotate(5deg) scale(.96); }
+    60% { transform: translateX(-10px) rotate(-3deg) scale(1.02); }
+    100% { transform: translateX(0) rotate(0) scale(1); }
+}
+
+.stage.shake {
+    animation: shake .25s ease;
+}
+
+@keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-9px); }
+    40% { transform: translateX(9px); }
+    60% { transform: translateX(-6px); }
+    80% { transform: translateX(6px); }
+}
+
+.hand {
+    position: absolute;
+    z-index: 5;
+    top: 35%;
+    left: -35%;
+    font-size: clamp(65px, 15vw, 110px);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.hand.swing {
+    animation: slapHand .42s ease;
+}
+
+@keyframes slapHand {
+    0% {
+        left: -35%;
+        opacity: 0;
+        transform: rotate(-35deg);
+    }
+    20% { opacity: 1; }
+    60% {
+        left: 42%;
+        transform: rotate(20deg);
+    }
+    100% {
+        left: 110%;
+        opacity: 0;
+        transform: rotate(45deg);
+    }
+}
+
+#impact {
+    position: absolute;
+    z-index: 7;
+    top: 35%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    font-size: clamp(40px, 10vw, 75px);
+    font-weight: 1000;
+    color: #ffe45c;
+    text-shadow: 4px 4px #ed4242, 0 0 25px #ffb700;
+    pointer-events: none;
+    white-space: nowrap;
+}
+
+#impact.show {
+    animation: impact .55s ease;
+}
+
+@keyframes impact {
+    0% { transform: translate(-50%, -50%) scale(0) rotate(-15deg); opacity: 0; }
+    35% { transform: translate(-50%, -50%) scale(1.3) rotate(8deg); opacity: 1; }
+    65% { transform: translate(-50%, -50%) scale(1) rotate(-4deg); opacity: 1; }
+    100% { transform: translate(-50%, -80%) scale(1.2); opacity: 0; }
+}
+
+.particle {
+    position: absolute;
+    z-index: 8;
+    pointer-events: none;
+    font-size: 23px;
+    animation: particle .65s ease-out forwards;
+}
+
+@keyframes particle {
+    from {
+        transform: translate(0, 0) scale(1);
+        opacity: 1;
+    }
+    to {
+        transform: translate(var(--x), var(--y)) scale(0);
+        opacity: 0;
+    }
+}
+
+.hint {
+    color: #aaa;
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-weight: bold;
+    margin: 20px 0;
+    min-height: 16px;
+}
+
+.buttons {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+button {
+    border: none;
+    padding: 15px 23px;
+    border-radius: 13px;
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: .15s;
+}
+
+button:active {
+    transform: scale(.93);
+}
+
+.slap-button {
+    background: linear-gradient(135deg, #a855f7, #6366f1);
+    color: white;
+    box-shadow: 0 5px 20px #8b5cf655;
+}
+
+.slap-button:hover {
+    filter: brightness(1.2);
+    transform: translateY(-2px);
+}
+
+.secondary {
+    background: #222231;
+    color: white;
+    border: 1px solid #414157;
+}
+
+.secondary:hover {
+    background: #333348;
+}
+
+footer {
+    margin-top: 25px;
+    font-size: 11px;
+    color: #666;
+    letter-spacing: 2px;
+}
+
+@media (max-width: 500px) {
+    .stats {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .stat strong {
+        font-size: 19px;
+    }
+
+    button {
+        padding: 14px 15px;
+        font-size: 12px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="game">
+
+    <div class="top-label">THE ULTIMATE ARCADE EXPERIENCE</div>
+
+    <h1>SLAP THE ARUSHAN</h1>
+
+    <p class="subtitle">He really shouldn't have asked for this.</p>
+
+    <div class="stats">
+
+        <div class="stat">
+            <small>TOTAL SLAPS</small>
+            <strong id="score">0</strong>
+        </div>
+
+        <div class="stat">
+            <small>COMBO</small>
+            <strong id="combo">x0</strong>
+        </div>
+
+        <div class="stat">
+            <small>BEST SCORE</small>
+            <strong id="best">0</strong>
+        </div>
+
+        <div class="stat">
+            <small>HEADSHOTS</small>
+            <strong id="headshots">0/5</strong>
+        </div>
+
+    </div>
+
+    <div class="stage" id="stage">
+
+        <img id="person" src="A1.png" alt="Arushan">
+
+        <div class="hand" id="hand">✋</div>
+
+        <div id="impact">POW!</div>
+
+    </div>
+
+    <p class="hint" id="hint">TAP THE CHARACTER TO SLAP</p>
+
+    <div class="buttons">
+
+        <button class="slap-button" onclick="slap(false)">
+            SLAP HIM!
+        </button>
+
+        <button class="secondary" onclick="toggleSound()" id="soundBtn">
+            SOUND: ON
+        </button>
+
+        <button class="secondary" onclick="resetGame()">
+            RESET
+        </button>
+
+    </div>
+
+    <footer>SLAP THE ARUSHAN © 2026</footer>
+
+</div>
+
+<script>
+
+let score = 0;
+let combo = 0;
+let headshotStreak = 0;
+
+let soundEnabled = true;
+let resetTimer;
+let comboTimer;
+
+const person = document.getElementById("person");
+const hand = document.getElementById("hand");
+const impact = document.getElementById("impact");
+const stage = document.getElementById("stage");
+
+const scoreText = document.getElementById("score");
+const comboText = document.getElementById("combo");
+const bestText = document.getElementById("best");
+const headshotsText = document.getElementById("headshots");
+const hint = document.getElementById("hint");
+
+// Load saved high score
+let best = Number(localStorage.getItem("arushanBest")) || 0;
+bestText.textContent = best;
+
+// Normal slap sound
+const slapAudio = new Audio("fah.mp3");
+slapAudio.preload = "auto";
+
+// Special five-headshot sound
+const fahhAudio = new Audio("fahh.mp3");
+fahhAudio.preload = "auto";
+
+// Play normal slap sound
+function playSlapSound() {
+
+    if (!soundEnabled) return;
+
+    slapAudio.currentTime = 0;
+
+    slapAudio.play().catch(error => {
+        console.log("Slap sound unavailable:", error);
+    });
+
+}
+
+// Play special FAHH sound
+function playFahhEffect() {
+
+    if (!soundEnabled) return;
+
+    // Stop normal sound if playing
+    slapAudio.pause();
+    slapAudio.currentTime = 0;
+
+    fahhAudio.currentTime = 0;
+
+    fahhAudio.play().catch(error => {
+        console.log("FAHH sound unavailable:", error);
+    });
+
+}
+
+// Replay animations
+function replayAnimation(element, className) {
+
+    element.classList.remove(className);
+
+    void element.offsetWidth;
+
+    element.classList.add(className);
+
+}
+
+// Create particles
+function createParticles() {
+
+    const particles = ["⭐", "💥", "✨", "⚡", "✦"];
+
+    for (let i = 0; i < 12; i++) {
+
+        const particle = document.createElement("div");
+
+        particle.className = "particle";
+
+        particle.textContent =
+            particles[Math.floor(Math.random() * particles.length)];
+
+        particle.style.left = "50%";
+        particle.style.top = "45%";
+
+        particle.style.setProperty(
+            "--x",
+            (Math.random() * 300 - 150) + "px"
+        );
+
+        particle.style.setProperty(
+            "--y",
+            (Math.random() * 300 - 150) + "px"
+        );
+
+        stage.appendChild(particle);
+
+        setTimeout(() => particle.remove(), 700);
+
+    }
+
+}
+
+// Main slap function
+function slap(isHeadshot = false) {
+
+    score++;
+    combo++;
+
+    scoreText.textContent = score;
+    comboText.textContent = "x" + combo;
+
+    // Count headshots in a row
+    if (isHeadshot) {
+        headshotStreak++;
+    } else {
+        headshotStreak = 0;
+    }
+
+    // Check for five consecutive headshots
+    const gotFahh = headshotStreak >= 5;
+
+    if (gotFahh) {
+        headshotStreak = 0;
+    }
+
+    headshotsText.textContent = headshotStreak + "/5";
+
+    // Save best score
+    if (score > best) {
+
+        best = score;
+
+        bestText.textContent = best;
+
+        localStorage.setItem("arushanBest", best);
+
+    }
+
+    // Change face
+    person.src = "A2.png";
+
+    // Impact messages
+    const messages = [
+        "POW!",
+        "BONK!",
+        "WHACK!",
+        "SMACK!",
+        "BRUH!"
+    ];
+
+    if (gotFahh) {
+
+        impact.textContent = "FAHH!";
+
+        hint.textContent = "5 HEADSHOTS IN A ROW! FAHH!";
+
+    } else {
+
+        impact.textContent =
+            messages[Math.floor(Math.random() * messages.length)];
+
+        hint.textContent = isHeadshot
+            ? "HEADSHOT! " + headshotStreak + "/5"
+            : "BRO GOT SLAPPED";
+
+    }
+
+    // Animations
+    replayAnimation(person, "hit");
+    replayAnimation(hand, "swing");
+    replayAnimation(impact, "show");
+    replayAnimation(stage, "shake");
+
+    createParticles();
+
+    // Play the correct sound
+    if (gotFahh) {
+        playFahhEffect();
+    } else {
+        playSlapSound();
+    }
+
+    // Combo timer
+    clearTimeout(comboTimer);
+
+    comboTimer = setTimeout(() => {
+
+        combo = 0;
+
+        comboText.textContent = "x0";
+
+    }, 1500);
+
+    // Return to happy face
+    clearTimeout(resetTimer);
+
+    resetTimer = setTimeout(() => {
+
+        person.src = "A1.png";
+
+        hint.textContent = "TAP THE CHARACTER TO SLAP";
+
+        person.classList.remove("hit");
+
+    }, 750);
+
+}
+
+// Detect headshots
+stage.addEventListener("click", function(event) {
+
+    const rect = stage.getBoundingClientRect();
+
+    const clickY = (event.clientY - rect.top) / rect.height;
+
+    // Top 40% of the stage counts as a headshot
+    const isHeadshot = clickY <= 0.40;
+
+    slap(isHeadshot);
+
+});
+
+// Sound toggle
+function toggleSound() {
+
+    soundEnabled = !soundEnabled;
+
+    if (!soundEnabled) {
+        slapAudio.pause();
+        fahhAudio.pause();
+    }
+
+    document.getElementById("soundBtn").textContent =
+        "SOUND: " + (soundEnabled ? "ON" : "OFF");
+
+}
+
+// Reset game
+function resetGame() {
+
+    score = 0;
+    combo = 0;
+    headshotStreak = 0;
+
+    scoreText.textContent = "0";
+    comboText.textContent = "x0";
+    headshotsText.textContent = "0/5";
+
+    clearTimeout(resetTimer);
+    clearTimeout(comboTimer);
+
+    slapAudio.pause();
+    fahhAudio.pause();
+
+    slapAudio.currentTime = 0;
+    fahhAudio.currentTime = 0;
+
+    person.src = "A1.png";
+
+    hint.textContent = "TAP THE CHARACTER TO SLAP";
+
+    person.classList.remove("hit");
+    hand.classList.remove("swing");
+    impact.classList.remove("show");
+    stage.classList.remove("shake");
+
+}
+
+</script>
+
+</body>
+</html>
